@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ScholarOS — Student Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #181c27;
+  --surface2: #1e2231;
+  --border: #272d3f;
+  --border2: #323a52;
+  --text: #e4e8f4;
+  --text2: #8d96b0;
+  --muted: #5c6480;
+  --accent: #5b7ef5;
+  --accent-light: #1a2240;
+  --accent-dark: #3d5fd4;
+  --green: #12b76a;
+  --green-light: #0b2a1e;
+  --yellow: #f79009;
+  --yellow-light: #2a1d07;
+  --red: #f04438;
+  --red-light: #2a1010;
+  --purple: #8b6ffc;
+  --purple-light: #1e1540;
+  --teal: #14b8a6;
+  --teal-light: #0a2420;
+  --font: 'Plus Jakarta Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow: 0 4px 16px rgba(0,0,0,0.35), 0 1px 4px rgba(0,0,0,0.2);
+  --shadow-lg: 0 20px 48px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.3);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+.shell { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar { width: 230px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 24px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 22px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.brand-icon { width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(145deg, var(--accent), var(--accent-dark)); display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 12px rgba(79,110,247,0.35); }
+.brand-name { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+.brand-tag { font-size: 10px; color: var(--muted); font-weight: 500; }
+.nav-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0 8px; margin: 14px 0 5px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: all .14s; color: var(--text2); font-weight: 600; font-size: 13.5px; text-decoration: none; margin-bottom: 2px; }
+.nav-item:hover { background: var(--bg); color: var(--text); }
+.nav-item.active { background: var(--accent-light); color: var(--accent); }
+.nav-item .ni { font-size: 15px; width: 20px; text-align: center; }
+.nav-badge { margin-left: auto; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; font-family: var(--mono); }
+.sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+.user-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--radius-sm); }
+.user-av { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#4f6ef7,#7c5cfc); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.user-name { font-weight: 700; font-size: 13px; }
+.user-role { font-size: 11px; color: var(--muted); }
+
+/* Main */
+.main { flex: 1; overflow: hidden; min-width: 0; }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; gap: 12px; }
+.page-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.page-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: var(--radius-sm); font-weight: 700; font-size: 13px; cursor: pointer; border: none; font-family: var(--font); transition: all .15s; white-space: nowrap; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(79,110,247,0.35); }
+.btn-primary:hover { background: var(--accent-dark); }
+.btn-ghost { background: transparent; color: var(--text2); border: 1.5px solid var(--border2); }
+.btn-ghost:hover { background: var(--bg); color: var(--text); }
+.btn-danger { background: var(--red-light); color: var(--red); border: 1.5px solid rgba(240,68,56,0.2); }
+.btn-danger:hover { background: #3a1515; }
+.btn-success { background: var(--green); color: #fff; box-shadow: 0 2px 8px rgba(18,183,106,0.3); }
+.btn-success:hover { background: #0da35e; }
+
+/* Content */
+.content { padding: 24px 28px 48px; }
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 22px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden; transition: box-shadow .2s; }
+.stat-card:hover { box-shadow: var(--shadow); }
+.stat-icon { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 28px; opacity: 0.18; }
+.stat-label { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+.stat-value { font-family: var(--mono); font-size: 33px; font-weight: 500; line-height: 1; }
+.stat-card.blue .stat-value { color: var(--accent); }
+.stat-card.green .stat-value { color: var(--green); }
+.stat-card.amber .stat-value { color: var(--yellow); }
+.stat-card.purple .stat-value { color: var(--purple); }
+.stat-card.teal .stat-value { color: var(--teal); }
+.stat-delta { font-size: 11px; color: var(--muted); margin-top: 7px; }
+
+/* Table */
+.table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.table-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.search-wrap { flex: 1; position: relative; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+input[type=text], input[type=number], input[type=time], select, textarea {
+  background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text);
+  font-family: var(--font); font-size: 13.5px; padding: 9px 12px; width: 100%; transition: border-color .15s, box-shadow .15s; outline: none;
+}
+input[type=text]:focus, input[type=number]:focus, input[type=time]:focus, select:focus, textarea:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,110,247,0.12); background: var(--surface);
+}
+input[type=time] { color-scheme: dark; }
+textarea { resize: vertical; min-height: 72px; }
+.search-input { padding-left: 34px; }
+select { cursor: pointer; }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: var(--surface2); }
+th { padding: 11px 18px; text-align: left; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; border-bottom: 1px solid var(--border); }
+th:hover { color: var(--text); }
+th.active { color: var(--accent); }
+td { padding: 13px 18px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr { transition: background .1s; }
+tbody tr:hover td { background: #1e2435; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; color: #fff; }
+.cell-name { display: flex; align-items: center; gap: 11px; }
+.cell-name-main { font-weight: 700; font-size: 13.5px; }
+.cell-name-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; font-family: var(--mono); }
+.badge-section { background: var(--purple-light); color: var(--purple); }
+.badge-pass { background: var(--green-light); color: #34d399; border: 1px solid rgba(18,183,106,0.25); }
+.badge-warn { background: var(--yellow-light); color: #fbbf24; border: 1px solid rgba(247,144,9,0.25); }
+.badge-fail { background: var(--red-light); color: #f87171; border: 1px solid rgba(240,68,56,0.25); }
+.gpa-wrap { display: flex; align-items: center; gap: 8px; }
+.gpa-bar { width: 44px; height: 4px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.gpa-fill { height: 100%; border-radius: 99px; }
+.status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+.status-active { background: var(--green-light); color: #34d399; }
+.status-inactive { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.status-suspended { background: var(--red-light); color: var(--red); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.status-active .status-dot { background: var(--green); }
+.status-inactive .status-dot { background: var(--muted); }
+.status-suspended .status-dot { background: var(--red); }
+.subject-chip { font-size: 12.5px; color: var(--text2); font-weight: 500; }
+.actions { display: flex; gap: 6px; justify-content: flex-end; }
+.act-btn { padding: 5px 11px; border-radius: 6px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .14s; font-family: var(--font); }
+.act-edit { background: var(--accent-light); color: var(--accent); }
+.act-edit:hover { background: #243060; }
+.act-del { background: var(--red-light); color: var(--red); }
+.act-del:hover { background: #3a1515; }
+.table-footer-bar { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 500; flex-wrap: wrap; gap: 8px; }
+.legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11.5px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+.empty { text-align: center; padding: 60px 0; color: var(--muted); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.45; }
+.empty-msg { font-weight: 600; }
+
+/* Modal */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; animation: fadeIn .18s ease; }
+.overlay.hidden { display: none; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 30px; width: 92vw; max-width: 480px; animation: slideUp .22s ease; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
+.modal-wide { max-width: 560px; }
+.modal-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+.modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 22px; }
+.modal-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; background: var(--accent-light); flex-shrink: 0; }
+.modal-divider { height: 1px; background: var(--border); margin: 0 0 20px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.form-group { margin-bottom: 15px; }
+.form-group.full { grid-column: 1/-1; }
+.form-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 10px; }
+.modal-actions .btn { flex: 1; justify-content: center; }
+.del-modal { text-align: center; }
+.del-icon-wrap { width: 64px; height: 64px; border-radius: 18px; background: var(--red-light); display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 16px; }
+.del-title { font-size: 19px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.02em; }
+.del-sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+.del-sub strong { color: var(--text); }
+.toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 12px; font-size: 13.5px; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 999; white-space: nowrap; animation: toastIn .25s ease; }
+.toast.success { background: #0d6e43; color: #a7f3d0; }
+.toast.error { background: var(--red); color: #fff; }
+.toast.hidden { display: none; }
+
+/* Subject cards */
+.subj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+.subj-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); transition: box-shadow .2s, border-color .2s; position: relative; overflow: hidden; }
+.subj-card:hover { box-shadow: var(--shadow); border-color: var(--border2); }
+.subj-card-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: var(--radius) var(--radius) 0 0; }
+.subj-card-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.subj-card-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.subj-card-name { font-weight: 800; font-size: 14px; line-height: 1.35; margin-bottom: 3px; }
+.subj-card-code { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.subj-card-desc { font-size: 12.5px; color: var(--text2); line-height: 1.6; margin-bottom: 14px; min-height: 38px; }
+.subj-card-meta { display: flex; gap: 7px; flex-wrap: wrap; }
+.subj-meta-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.subj-card-actions { display: flex; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.subj-card-actions .act-btn { flex: 1; text-align: center; }
+
+/* Schedule */
+.sched-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 24px; }
+.day-col { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-width: 0; }
+.day-header { padding: 10px 12px; background: var(--surface2); border-bottom: 1px solid var(--border); text-align: center; }
+.day-name { font-weight: 800; font-size: 13px; }
+.day-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 100px; }
+.sched-block { border-radius: 8px; padding: 8px 10px; cursor: pointer; transition: opacity .15s; border-left: 3px solid transparent; position: relative; }
+.sched-block:hover { opacity: 0.82; }
+.sched-block-name { font-weight: 700; font-size: 11.5px; line-height: 1.3; }
+.sched-block-time { font-size: 10px; opacity: 0.7; margin-top: 2px; font-family: var(--mono); }
+.sched-block-room { font-size: 10px; opacity: 0.55; margin-top: 1px; }
+.sched-block-del { position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; border-radius: 50%; background: rgba(0,0,0,0.4); color: #fff; font-size: 8px; display: none; align-items: center; justify-content: center; cursor: pointer; border: none; line-height: 1; }
+.sched-block:hover .sched-block-del { display: flex; }
+
+.view-toggle { display: flex; gap: 5px; }
+.view-btn { padding: 7px 14px; border-radius: var(--radius-sm); font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--border2); background: transparent; color: var(--text2); font-family: var(--font); transition: all .14s; }
+.view-btn.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+.days-check-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.day-check { display: none; }
+.day-check-label { padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--border2); color: var(--text2); transition: all .14s; user-select: none; }
+.day-check:checked + .day-check-label { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+.color-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.color-opt { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform .14s, border-color .14s; }
+.color-opt:hover { transform: scale(1.2); }
+.color-opt.selected { border-color: #fff; transform: scale(1.15); }
+
+.subj-search-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px; display: flex; gap: 10px; }
+
+@keyframes fadeIn { from{opacity:0}to{opacity:1} }
+@keyframes slideUp { from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none} }
+@keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1)} }
+@keyframes rowIn { from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none} }
+.row-anim { animation: rowIn .2s ease both; }
+
+@media(max-width:900px){ .sidebar{display:none;} .stats{grid-template-columns:1fr 1fr;} .sched-grid{grid-template-columns:1fr 1fr 1fr;} }
+@media(max-width:600px){ .stats{grid-template-columns:1fr;} .form-grid{grid-template-columns:1fr;} .form-group.full{grid-column:auto;} th:nth-child(3),td:nth-child(3),th:nth-child(5),td:nth-child(5){display:none;} .content{padding:16px 14px 40px;} .topbar{padding:14px 16px;} .sched-grid{grid-template-columns:1fr 1fr;} .subj-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">🎓</div>
+    <div>
+      <div class="brand-name">ScholarOS</div>
+      <div class="brand-tag">Management System</div>
+    </div>
+  </div>
+  <div class="nav-label">Main</div>
+  <a class="nav-item active" href="#" onclick="navigate('students',this);return false">
+    <span class="ni">📋</span> Students
+    <span class="nav-badge" id="nav-count">6</span>
+  </a>
+  <a class="nav-item" href="#" onclick="navigate('subjects',this);return false">
+    <span class="ni">📚</span> Subjects
+    <span class="nav-badge" id="nav-subj-count" style="background:var(--purple)">8</span>
+  </a>
+  <a class="nav-item" href="#" onclick="navigate('schedule',this);return false"><span class="ni">🗓</span> Schedule</a>
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="user-av">AD</div>
+      <div><div class="user-name">Admin</div><div class="user-role">Administrator</div></div>
+    </div>
+  </div>
+</aside>
+<!-- coded by Jet M. Nofiel -->
+<div class="main">
+
+  <!-- STUDENTS PAGE -->
+  <div class="page active" id="page-students">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Student Records</div>
+        <div class="page-sub">Manage enrollment, grades &amp; status</div>
+      </div>
+      <button class="btn btn-primary" onclick="openAdd()"><span style="font-size:16px;line-height:1">+</span> Add Student</button>
+    </div>
+    <div class="content">
+      <div class="stats">
+        <div class="stat-card blue"><div class="stat-label">Total Students</div><div class="stat-value" id="stat-total">0</div><div class="stat-delta">All enrolled records</div><span class="stat-icon">👥</span></div>
+        <div class="stat-card green"><div class="stat-label">Active</div><div class="stat-value" id="stat-active">0</div><div class="stat-delta">Currently enrolled</div><span class="stat-icon">✅</span></div>
+        <div class="stat-card amber"><div class="stat-label">Avg GPA</div><div class="stat-value" id="stat-gpa">0.00</div><div class="stat-delta">Class average</div><span class="stat-icon">📊</span></div>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <div class="search-wrap"><span class="search-icon">🔍</span><input type="text" class="search-input" id="search-input" placeholder="Search by name, section, or subject…" oninput="renderTable()"/></div>
+          <select id="filter-status" onchange="renderTable()" style="width:148px;flex-shrink:0"><option value="">All Status</option><option>Active</option><option>Inactive</option><option>Suspended</option></select>
+        </div>
+        <table>
+          <thead><tr>
+            <th onclick="sortBy('name')" id="th-name">Student ↕</th>
+            <th onclick="sortBy('grade')" id="th-grade">Section ↕</th>
+            <th onclick="sortBy('age')" id="th-age">Age ↕</th>
+            <th onclick="sortBy('subject')" id="th-subject">Subject ↕</th>
+            <th onclick="sortBy('gpa')" id="th-gpa">GPA ↕</th>
+            <th onclick="sortBy('status')" id="th-status">Status ↕</th>
+            <th style="text-align:right;cursor:default">Actions</th>
+          </tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+        <div class="table-footer-bar">
+          <span id="table-footer">—</span>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#12b76a"></span> ≤ 3.0 Passing</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f79009"></span> 3.1–3.5</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f04438"></span> ≥ 3.6 Failing</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBJECTS PAGE -->
+  <div class="page" id="page-subjects">
+    <div class="topbar">
+      <div><div class="page-title">Subjects</div><div class="page-sub">Manage course catalog &amp; subject details</div></div>
+      <button class="btn btn-primary" onclick="openAddSubject()"><span style="font-size:16px;line-height:1">+</span> Add Subject</button>
+    </div>
+    <div class="content">
+      <div class="stats">
+        <div class="stat-card purple"><div class="stat-label">Total Subjects</div><div class="stat-value" id="stat-subj-total">0</div><div class="stat-delta">In catalog</div><span class="stat-icon">📚</span></div>
+        <div class="stat-card teal"><div class="stat-label">Total Units</div><div class="stat-value" id="stat-subj-units">0</div><div class="stat-delta">Credit hours</div><span class="stat-icon">🏫</span></div>
+        <div class="stat-card green"><div class="stat-label">With Schedule</div><div class="stat-value" id="stat-subj-sched">0</div><div class="stat-delta">Have class times set</div><span class="stat-icon">🗓</span></div>
+      </div>
+      <div class="subj-search-bar">
+        <div class="search-wrap"><span class="search-icon">🔍</span><input type="text" class="search-input" id="subj-search" placeholder="Search subjects by name or code…" oninput="renderSubjects()"/></div>
+      </div>
+      <div class="subj-grid" id="subj-grid"></div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE PAGE -->
+  <div class="page" id="page-schedule">
+    <div class="topbar">
+      <div><div class="page-title">Class Schedule</div><div class="page-sub">Weekly timetable &amp; class times</div></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="view-toggle">
+          <button class="view-btn active" id="vbtn-week" onclick="setSchedView('week')">Week</button>
+          <button class="view-btn" id="vbtn-list" onclick="setSchedView('list')">List</button>
+        </div>
+        <button class="btn btn-primary" onclick="openAddSched()"><span style="font-size:16px;line-height:1">+</span> Add Class</button>
+      </div>
+    </div>
+    <div class="content">
+      <div id="sched-week-view">
+        <div class="sched-grid" id="sched-week-grid"></div>
+      </div>
+      <div id="sched-list-view" style="display:none">
+        <div class="table-card">
+          <table>
+            <thead><tr>
+              <th>Subject</th><th>Day(s)</th><th>Time</th><th>Room</th>
+              <th style="text-align:right;cursor:default">Actions</th>
+            </tr></thead>
+            <tbody id="sched-list-body"></tbody>
+          </table>
+          <div class="table-footer-bar"><span id="sched-list-footer">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- STUDENT MODALS -->
+<div class="overlay hidden" id="form-overlay" onclick="handleOverlayClick(event,'form-overlay')">
+  <div class="modal">
+    <div class="modal-title"><div class="modal-icon" id="modal-icon">➕</div><span id="modal-title">Add Student</span></div>
+    <div class="modal-sub" id="modal-sub">Fill in the student's information below.</div>
+    <div class="modal-divider"></div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Full Name</label><input type="text" id="f-name" placeholder="e.g. Juan dela Cruz"/></div>
+      <div class="form-group"><label class="form-label">Age</label><input type="number" id="f-age" placeholder="e.g. 18" min="15" max="30"/></div>
+      <div class="form-group"><label class="form-label">GPA (0.0 – 4.0)</label><input type="number" id="f-gpa" placeholder="e.g. 2.8" step="0.1" min="0" max="4"/></div>
+      <div class="form-group"><label class="form-label">Section</label>
+        <select id="f-grade">
+          <option>1A</option><option>1B</option><option>1C</option><option>1D</option><option>1E</option><option>1F</option>
+          <option>2A</option><option>2B</option><option>2C</option><option>2D</option>
+          <option>3A</option><option>3B</option><option>3C</option>
+          <option>4A</option><option>4B</option><option>4C</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Subject</label><select id="f-subject"></select></div>
+      <div class="form-group full"><label class="form-label">Status</label><select id="f-status"><option>Active</option><option>Inactive</option><option>Suspended</option></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('form-overlay')">Cancel</button>
+      <button class="btn btn-success" onclick="saveStudent()" id="save-btn">Add Student</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="del-overlay" onclick="handleOverlayClick(event,'del-overlay')">
+  <div class="modal del-modal">
+    <div class="del-icon-wrap">⚠️</div>
+    <div class="del-title">Remove Student?</div>
+    <div class="del-sub">This will permanently remove <strong id="del-name">—</strong> from the system.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('del-overlay')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">🗑 Delete Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUBJECT MODALS -->
+<div class="overlay hidden" id="subj-form-overlay" onclick="handleOverlayClick(event,'subj-form-overlay')">
+  <div class="modal modal-wide">
+    <div class="modal-title"><div class="modal-icon" id="subj-modal-icon">📚</div><span id="subj-modal-title">Add Subject</span></div>
+    <div class="modal-sub" id="subj-modal-sub">Fill in the subject details below.</div>
+    <div class="modal-divider"></div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Subject Name</label><input type="text" id="sf-name" placeholder="e.g. Computer Programming"/></div>
+      <div class="form-group"><label class="form-label">Subject Code</label><input type="text" id="sf-code" placeholder="e.g. CS101"/></div>
+      <div class="form-group"><label class="form-label">Units / Credits</label><input type="number" id="sf-units" placeholder="e.g. 3" min="1" max="6"/></div>
+      <div class="form-group full"><label class="form-label">Description</label><textarea id="sf-desc" placeholder="Brief description of this subject…"></textarea></div>
+      <div class="form-group"><label class="form-label">Emoji Icon</label><input type="text" id="sf-icon" placeholder="e.g. 💻" maxlength="4"/></div>
+      <div class="form-group"><label class="form-label">Color</label><div class="color-row" id="sf-color-row"></div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('subj-form-overlay')">Cancel</button>
+      <button class="btn btn-success" onclick="saveSubject()" id="subj-save-btn">Add Subject</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="subj-del-overlay" onclick="handleOverlayClick(event,'subj-del-overlay')">
+  <div class="modal del-modal">
+    <div class="del-icon-wrap">⚠️</div>
+    <div class="del-title">Remove Subject?</div>
+    <div class="del-sub">Remove <strong id="subj-del-name">—</strong> from the catalog? Its schedule entries will also be removed.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('subj-del-overlay')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmSubjDelete()">🗑 Remove Subject</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE MODALS -->
+<div class="overlay hidden" id="sched-form-overlay" onclick="handleOverlayClick(event,'sched-form-overlay')">
+  <div class="modal modal-wide">
+    <div class="modal-title"><div class="modal-icon" id="sched-modal-icon">🗓</div><span id="sched-modal-title">Add Class Time</span></div>
+    <div class="modal-sub" id="sched-modal-sub">Set when and where this class meets.</div>
+    <div class="modal-divider"></div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Subject</label><select id="sch-subject"></select></div>
+      <div class="form-group full">
+        <label class="form-label">Days</label>
+        <div class="days-check-row">
+          <input type="checkbox" class="day-check" id="day-mon" value="Mon"><label class="day-check-label" for="day-mon">Mon</label>
+          <input type="checkbox" class="day-check" id="day-tue" value="Tue"><label class="day-check-label" for="day-tue">Tue</label>
+          <input type="checkbox" class="day-check" id="day-wed" value="Wed"><label class="day-check-label" for="day-wed">Wed</label>
+          <input type="checkbox" class="day-check" id="day-thu" value="Thu"><label class="day-check-label" for="day-thu">Thu</label>
+          <input type="checkbox" class="day-check" id="day-fri" value="Fri"><label class="day-check-label" for="day-fri">Fri</label>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Start Time</label><input type="time" id="sch-start" value="07:00"/></div>
+      <div class="form-group"><label class="form-label">End Time</label><input type="time" id="sch-end" value="08:00"/></div>
+      <div class="form-group full"><label class="form-label">Room / Location</label><input type="text" id="sch-room" placeholder="e.g. Room 201, Lab A"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('sched-form-overlay')">Cancel</button>
+      <button class="btn btn-success" onclick="saveSched()" id="sched-save-btn">Add Class</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="sched-del-overlay" onclick="handleOverlayClick(event,'sched-del-overlay')">
+  <div class="modal del-modal">
+    <div class="del-icon-wrap">⚠️</div>
+    <div class="del-title">Remove Class?</div>
+    <div class="del-sub">Remove <strong id="sched-del-name">—</strong> from the schedule?</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('sched-del-overlay')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmSchedDelete()">🗑 Remove</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+// DATA
+let students = [
+  {id:1,name:"Rodmar Clearance Zeta",grade:"2B",age:18,subject:"Entrepreneurial Mind",        gpa:2.8,status:"Active"},
+  {id:2,name:"Joselito Mabag", grade:"1B",age:19,subject:"Reading in Philippine History",gpa:5,status:"Inactive"},
+  {id:3,name:"Artemio Ballos",grade:"2A",age:18,subject:"Purposive Communication",      gpa:2.9,status:"Active"},
+  {id:4,name:"Shonie Gabiana",   grade:"3A",age:20,subject:"Pathfit 2",                    gpa:2.2,status:"Inactive"},
+  {id:5,name:"Kendrick Lamar",   grade:"2B",age:19,subject :"Human Computer Interaction",   gpa:2.8,status:"Active"},
+  {id:6,name:"Alla Akbar",  grade:"1C",age:18,subject:"Computer Programming",         gpa:3.7,status:"Suspended"},
+];
+
+let subjects = [
+  {id:1,name:"Entrepreneurial Mind",         code:"GE E2",units:3,icon:"💡",color:"#f79009",desc:"Fundamentals of entrepreneurship, innovation, and business thinking."},
+  {id:2,name:"Reading in Philippine History",code:"GE 2",units:3,icon:"📖",color:"#8b6ffc",desc:"Critical readings on Philippine historical narratives and primary sources."},
+  {id:3,name:"Purposive Communication",       code:"GE 4 ",units:3,icon:"🗣",color:"#5b7ef5",desc:"Communication strategies for academic and professional contexts."},
+  {id:4,name:"Pathfit 2",                     code:"PE 2", units:2,icon:"🏃",color:"#12b76a",desc:"Physical education with focus on fitness and sports activities."},
+  {id:5,name:"Human Computer Interaction",    code:"HCI 101",units:3,icon:"🖱",color:"#14b8a6",desc:"Design principles and usability evaluation for user interfaces."},
+  {id:6,name:"Computer Programming",          code:"CC 103", units:3,icon:"💻",color:"#3b82f6",desc:"Introduction to programming concepts using modern languages."},
+  {id:7,name:"Art Appreciation",              code:"GE 5",units:3,icon:"🎨",color:"#ec4899",desc:"Understanding and appreciating visual arts, form, and aesthetics."},
+  {id:8,name:"District Mathematics",          code:"MS 101",units:3,icon:"📐",color:"#f04438",desc:"Applied mathematics covering algebra, calculus, and statistics."},
+];
+
+let schedules = [
+  {id:1,subjId:6,days:["Mon","Thu"],start:"17:00",end:"20:00",room:"IT Lab"},
+  {id:2,subjId:5,days:["Tue","Tue","Fri"],start:"09:00",end:"10:00",room:"ACAD 2"},
+  {id:3,subjId:1,days:["Wed"],start:"15:00",end:"20:00",room:"ACAD 1"},
+  {id:4,subjId:7,days:["Mon","Tue","Thu"],start:"07:00",end:"08:00",room:"ACAD 4"},
+  {id:5,subjId:2,days:["Fri"],start:"15:00",end:"20:00",room:"Graduate School"},
+  {id:6,subjId:8,days:["Thu"],start:"14:00",end:"16:00",room:"ACAD 7"},
+  {id:7,subjId:3,days:["Tue"],start:"13:00",end:"16:00",room:"ACAD 3"},
+];
+
+let nextStudId=7,nextSubjId=9,nextSchedId=5;
+let editStudId=null,editSubjId=null,editSchedId=null;
+let deleteStudId=null,deleteSubjId=null,deleteSchedId=null;
+let sortKey="name",sortDir=1,schedView="week",selectedColor="#5b7ef5";
+
+const STUD_COLORS=["linear-gradient(135deg,#4f6ef7,#3451d1)","linear-gradient(135deg,#7c5cfc,#5b21b6)","linear-gradient(135deg,#06b6d4,#0e7490)","linear-gradient(135deg,#12b76a,#065f46)","linear-gradient(135deg,#f79009,#b45309)","linear-gradient(135deg,#f04438,#991b1b)","linear-gradient(135deg,#ec4899,#9d174d)","linear-gradient(135deg,#14b8a6,#0f766e)"];
+const SUBJ_COLORS=["#5b7ef5","#8b6ffc","#14b8a6","#12b76a","#f79009","#f04438","#ec4899","#3b82f6","#06b6d4","#a855f7","#84cc16","#ef4444"];
+const DAYS=["Mon","Tue","Wed","Thu","Fri"];
+
+// NAV
+function navigate(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(el)el.classList.add('active');
+  if(page==='subjects')renderSubjects();
+  if(page==='schedule')renderSchedule();
+}
+
+// STUDENTS
+function initials(n){return n.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2);}
+function gpaBadge(g){
+  const v=parseFloat(g),pct=Math.round((v/4)*100);
+  if(v<=3.0)return`<div class="gpa-wrap"><span class="badge badge-pass">${v.toFixed(1)}</span><div class="gpa-bar"><div class="gpa-fill" style="width:${pct}%;background:var(--green)"></div></div></div>`;
+  if(v<=3.5)return`<div class="gpa-wrap"><span class="badge badge-warn">${v.toFixed(1)}</span><div class="gpa-bar"><div class="gpa-fill" style="width:${pct}%;background:var(--yellow)"></div></div></div>`;
+  return`<div class="gpa-wrap"><span class="badge badge-fail">${v.toFixed(1)}</span><div class="gpa-bar"><div class="gpa-fill" style="width:${pct}%;background:var(--red)"></div></div></div>`;
+}
+function statusBadge(s){
+  const cls=s==="Active"?"status-active":s==="Inactive"?"status-inactive":"status-suspended";
+  return`<span class="status-pill ${cls}"><span class="status-dot"></span>${s}</span>`;
+}
+function sortBy(key){
+  if(sortKey===key)sortDir*=-1;else{sortKey=key;sortDir=1;}
+  document.querySelectorAll("th[id^='th-']").forEach(th=>th.classList.remove("active"));
+  const el=document.getElementById("th-"+key);
+  const labels={name:"Student",grade:"Section",age:"Age",subject:"Subject",gpa:"GPA",status:"Status"};
+  if(el){el.classList.add("active");el.textContent=(labels[key]||key)+(sortDir===1?" ↑":" ↓");}
+  renderTable();
+}
+function renderTable(){
+  const q=document.getElementById("search-input").value.toLowerCase();
+  const fs=document.getElementById("filter-status").value;
+  let rows=students.filter(s=>{
+    const m=s.name.toLowerCase().includes(q)||s.grade.toLowerCase().includes(q)||s.subject.toLowerCase().includes(q);
+    return m&&(!fs||s.status===fs);
+  }).sort((a,b)=>{
+    const av=a[sortKey],bv=b[sortKey];
+    if(typeof av==="number")return(av-bv)*sortDir;
+    return String(av).localeCompare(String(bv))*sortDir;
+  });
+  const tbody=document.getElementById("table-body");
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="7"><div class="empty"><div class="empty-icon">🔍</div><div class="empty-msg">No students found</div></div></td></tr>`;}
+  else{tbody.innerHTML=rows.map((s,i)=>`<tr class="row-anim" style="animation-delay:${i*.035}s">
+    <td><div class="cell-name"><div class="avatar" style="background:${STUD_COLORS[s.id%STUD_COLORS.length]}">${initials(s.name)}</div><div><div class="cell-name-main">${s.name}</div><div class="cell-name-sub">ID #${String(s.id).padStart(4,"0")}</div></div></div></td>
+    <td><span class="badge badge-section">${s.grade}</span></td>
+    <td style="font-family:var(--mono);color:var(--text2);font-size:13px">${s.age}</td>
+    <td><span class="subject-chip">${s.subject}</span></td>
+    <td>${gpaBadge(s.gpa)}</td>
+    <td>${statusBadge(s.status)}</td>
+    <td><div class="actions"><button class="act-btn act-edit" onclick="openEdit(${s.id})">✏️ Edit</button><button class="act-btn act-del" onclick="openDeleteStud(${s.id})">🗑</button></div></td>
+  </tr>`).join("");}
+  document.getElementById("table-footer").textContent=`Showing ${rows.length} of ${students.length} students`;
+  document.getElementById("nav-count").textContent=students.length;
+  updateStudStats();
+}
+function updateStudStats(){
+  document.getElementById("stat-total").textContent=students.length;
+  document.getElementById("stat-active").textContent=students.filter(s=>s.status==="Active").length;
+  const avg=students.length?(students.reduce((a,s)=>a+s.gpa,0)/students.length).toFixed(2):"0.00";
+  document.getElementById("stat-gpa").textContent=avg;
+}
+function fillSubjectSel(selId,val){
+  document.getElementById(selId).innerHTML=subjects.map(s=>`<option value="${s.name}"${s.name===val?" selected":""}>${s.name}</option>`).join('');
+}
+function openAdd(){
+  editStudId=null;
+  document.getElementById("modal-title").textContent="Add Student";
+  document.getElementById("modal-sub").textContent="Fill in the student's information below.";
+  document.getElementById("modal-icon").textContent="➕";
+  document.getElementById("save-btn").textContent="Add Student";
+  ["f-name","f-age","f-gpa"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("f-grade").value="1A";
+  document.getElementById("f-status").value="Active";
+  fillSubjectSel("f-subject",subjects[0]?.name);
+  document.getElementById("form-overlay").classList.remove("hidden");
+  setTimeout(()=>document.getElementById("f-name").focus(),80);
+}
+function openEdit(id){
+  const s=students.find(x=>x.id===id);if(!s)return;
+  editStudId=id;
+  document.getElementById("modal-title").textContent="Edit Student";
+  document.getElementById("modal-sub").textContent="Update "+s.name+"'s record.";
+  document.getElementById("modal-icon").textContent="✏️";
+  document.getElementById("save-btn").textContent="Save Changes";
+  document.getElementById("f-name").value=s.name;
+  document.getElementById("f-age").value=s.age;
+  document.getElementById("f-gpa").value=s.gpa;
+  document.getElementById("f-grade").value=s.grade;
+  document.getElementById("f-status").value=s.status;
+  fillSubjectSel("f-subject",s.subject);
+  document.getElementById("form-overlay").classList.remove("hidden");
+  setTimeout(()=>document.getElementById("f-name").focus(),80);
+}
+function saveStudent(){
+  const name=document.getElementById("f-name").value.trim();
+  const age=parseFloat(document.getElementById("f-age").value);
+  const gpa=parseFloat(document.getElementById("f-gpa").value);
+  const grade=document.getElementById("f-grade").value;
+  const subject=document.getElementById("f-subject").value;
+  const status=document.getElementById("f-status").value;
+  ["f-name","f-age","f-gpa"].forEach(id=>document.getElementById(id).style.borderColor="");
+  let err=false;
+  if(!name){document.getElementById("f-name").style.borderColor="var(--red)";err=true;}
+  if(isNaN(age)){document.getElementById("f-age").style.borderColor="var(--red)";err=true;}
+  if(isNaN(gpa)){document.getElementById("f-gpa").style.borderColor="var(--red)";err=true;}
+  if(err)return;
+  if(editStudId){students=students.map(s=>s.id===editStudId?{...s,name,age,gpa,grade,subject,status}:s);showToast("✅  "+name+" updated","success");}
+  else{students.push({id:nextStudId++,name,age,gpa,grade,subject,status});showToast("✅  "+name+" added","success");}
+  closeModal("form-overlay");renderTable();
+}
+function openDeleteStud(id){deleteStudId=id;const s=students.find(x=>x.id===id);document.getElementById("del-name").textContent=s?s.name:"this student";document.getElementById("del-overlay").classList.remove("hidden");}
+function confirmDelete(){const s=students.find(x=>x.id===deleteStudId);students=students.filter(x=>x.id!==deleteStudId);showToast("🗑  "+(s?s.name:"Student")+" removed","error");closeModal("del-overlay");renderTable();}
+
+// ── SUBJECTS ──────────────────────────────────────
+function initColorPicker(){
+  document.getElementById("sf-color-row").innerHTML=SUBJ_COLORS.map(c=>`<div class="color-opt${c===selectedColor?" selected":""}" style="background:${c}" data-c="${c}" onclick="selectColor('${c}')"></div>`).join('');
+}
+function selectColor(c){
+  selectedColor=c;
+  document.querySelectorAll('.color-opt').forEach(el=>el.classList.toggle('selected',el.dataset.c===c));
+}
+function renderSubjects(){
+  const q=(document.getElementById("subj-search")||{value:""}).value.toLowerCase();
+  const filtered=subjects.filter(s=>s.name.toLowerCase().includes(q)||s.code.toLowerCase().includes(q));
+  const grid=document.getElementById("subj-grid");
+  if(!filtered.length){grid.innerHTML=`<div style="grid-column:1/-1"><div class="empty"><div class="empty-icon">📚</div><div class="empty-msg">No subjects found</div></div></div>`;return;}
+  grid.innerHTML=filtered.map(s=>{
+    const cnt=schedules.filter(sc=>sc.subjId===s.id).length;
+    return`<div class="subj-card">
+      <div class="subj-card-accent" style="background:${s.color}"></div>
+      <div class="subj-card-header">
+        <div class="subj-card-icon" style="background:${s.color}25;border:1px solid ${s.color}40">${s.icon||'📘'}</div>
+        <div style="flex:1;min-width:0"><div class="subj-card-name">${s.name}</div><div class="subj-card-code">${s.code}</div></div>
+      </div>
+      <div class="subj-card-desc">${s.desc||'No description provided.'}</div>
+      <div class="subj-card-meta">
+        <span class="subj-meta-pill">📦 ${s.units} unit${s.units!==1?'s':''}</span>
+        <span class="subj-meta-pill">🗓 ${cnt} class${cnt!==1?'es':''}</span>
+      </div>
+      <div class="subj-card-actions">
+        <button class="act-btn act-edit" onclick="openEditSubject(${s.id})">✏️ Edit</button>
+        <button class="act-btn act-edit" style="background:var(--teal-light);color:var(--teal)" onclick="openAddSchedForSubj(${s.id})">🗓 Set Time</button>
+        <button class="act-btn act-del" onclick="openDeleteSubj(${s.id})">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById("stat-subj-total").textContent=subjects.length;
+  document.getElementById("stat-subj-units").textContent=subjects.reduce((a,s)=>a+s.units,0);
+  document.getElementById("stat-subj-sched").textContent=subjects.filter(s=>schedules.some(sc=>sc.subjId===s.id)).length;
+  document.getElementById("nav-subj-count").textContent=subjects.length;
+}
+function openAddSubject(){
+  editSubjId=null;selectedColor="#5b7ef5";
+  document.getElementById("subj-modal-title").textContent="Add Subject";
+  document.getElementById("subj-modal-sub").textContent="Fill in the subject details below.";
+  document.getElementById("subj-modal-icon").textContent="📚";
+  document.getElementById("subj-save-btn").textContent="Add Subject";
+  ["sf-name","sf-code","sf-desc","sf-icon"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("sf-units").value="3";
+  initColorPicker();
+  document.getElementById("subj-form-overlay").classList.remove("hidden");
+  setTimeout(()=>document.getElementById("sf-name").focus(),80);
+}
+function openEditSubject(id){
+  const s=subjects.find(x=>x.id===id);if(!s)return;
+  editSubjId=id;selectedColor=s.color;
+  document.getElementById("subj-modal-title").textContent="Edit Subject";
+  document.getElementById("subj-modal-sub").textContent="Update "+s.name;
+  document.getElementById("subj-modal-icon").textContent=s.icon||"📚";
+  document.getElementById("subj-save-btn").textContent="Save Changes";
+  document.getElementById("sf-name").value=s.name;
+  document.getElementById("sf-code").value=s.code;
+  document.getElementById("sf-units").value=s.units;
+  document.getElementById("sf-desc").value=s.desc;
+  document.getElementById("sf-icon").value=s.icon;
+  initColorPicker();
+  document.getElementById("subj-form-overlay").classList.remove("hidden");
+  setTimeout(()=>document.getElementById("sf-name").focus(),80);
+}
+function saveSubject(){
+  const name=document.getElementById("sf-name").value.trim();
+  const code=document.getElementById("sf-code").value.trim();
+  const units=parseInt(document.getElementById("sf-units").value)||3;
+  const desc=document.getElementById("sf-desc").value.trim();
+  const icon=document.getElementById("sf-icon").value.trim()||"📘";
+  ["sf-name","sf-code"].forEach(id=>document.getElementById(id).style.borderColor="");
+  let err=false;
+  if(!name){document.getElementById("sf-name").style.borderColor="var(--red)";err=true;}
+  if(!code){document.getElementById("sf-code").style.borderColor="var(--red)";err=true;}
+  if(err)return;
+  if(editSubjId){subjects=subjects.map(s=>s.id===editSubjId?{...s,name,code,units,desc,icon,color:selectedColor}:s);showToast("✅  "+name+" updated","success");}
+  else{subjects.push({id:nextSubjId++,name,code,units,desc,icon,color:selectedColor});showToast("✅  "+name+" added","success");}
+  closeModal("subj-form-overlay");renderSubjects();refreshSubjectDropdowns();
+}
+function openDeleteSubj(id){deleteSubjId=id;const s=subjects.find(x=>x.id===id);document.getElementById("subj-del-name").textContent=s?s.name:"this subject";document.getElementById("subj-del-overlay").classList.remove("hidden");}
+function confirmSubjDelete(){const s=subjects.find(x=>x.id===deleteSubjId);subjects=subjects.filter(x=>x.id!==deleteSubjId);schedules=schedules.filter(x=>x.subjId!==deleteSubjId);showToast("🗑  "+(s?s.name:"Subject")+" removed","error");closeModal("subj-del-overlay");renderSubjects();refreshSubjectDropdowns();}
+function refreshSubjectDropdowns(){fillSubjectSel("f-subject",document.getElementById("f-subject").value);}
+
+// ── SCHEDULE ──────────────────────────────────────
+function fmt12(t){if(!t)return'';const[h,m]=t.split(':').map(Number);return`${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;}
+function fillSchedSubjSel(selId,val){
+  document.getElementById(selId).innerHTML=subjects.map(s=>`<option value="${s.id}"${s.id===val?" selected":""}>${s.name}</option>`).join('');
+}
+function setSchedView(v){
+  schedView=v;
+  document.getElementById("sched-week-view").style.display=v==='week'?'block':'none';
+  document.getElementById("sched-list-view").style.display=v==='list'?'block':'none';
+  document.getElementById("vbtn-week").classList.toggle('active',v==='week');
+  document.getElementById("vbtn-list").classList.toggle('active',v==='list');
+  renderSchedule();
+}
+function renderSchedule(){schedView==='week'?renderWeekView():renderListView();}
+function getSubj(id){return subjects.find(s=>s.id===id)||{name:'Unknown',color:'#555',icon:'📘',code:''};}
+function renderWeekView(){
+  document.getElementById("sched-week-grid").innerHTML=DAYS.map(day=>{
+    const ds=schedules.filter(sc=>sc.days.includes(day)).sort((a,b)=>a.start.localeCompare(b.start));
+    const s=getSubj;
+    return`<div class="day-col">
+      <div class="day-header"><div class="day-name">${day}</div></div>
+      <div class="day-body">
+        ${!ds.length?`<div style="text-align:center;color:var(--muted);font-size:11px;padding:20px 0">No classes</div>`:
+          ds.map(sc=>{const sb=s(sc.subjId);return`<div class="sched-block" style="background:${sb.color}20;border-left-color:${sb.color}" onclick="openEditSched(${sc.id})">
+            <button class="sched-block-del" onclick="event.stopPropagation();openDeleteSched(${sc.id})">✕</button>
+            <div class="sched-block-name">${sb.icon} ${sb.name}</div>
+            <div class="sched-block-time">${fmt12(sc.start)}–${fmt12(sc.end)}</div>
+            ${sc.room?`<div class="sched-block-room">${sc.room}</div>`:''}
+          </div>`;}).join('')
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderListView(){
+  const tbody=document.getElementById("sched-list-body");
+  if(!schedules.length){tbody.innerHTML=`<tr><td colspan="5"><div class="empty"><div class="empty-icon">🗓</div><div class="empty-msg">No classes scheduled</div></div></td></tr>`;return;}
+  tbody.innerHTML=schedules.map((sc,i)=>{const s=getSubj(sc.subjId);return`<tr class="row-anim" style="animation-delay:${i*.035}s">
+    <td><div class="cell-name">
+      <div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:${s.color}25;border:1px solid ${s.color}40;flex-shrink:0">${s.icon}</div>
+      <div><div class="cell-name-main">${s.name}</div><div class="cell-name-sub">${s.code}</div></div>
+    </div></td>
+    <td><div style="display:flex;gap:4px;flex-wrap:wrap">${sc.days.map(d=>`<span class="badge badge-section" style="font-size:10px;padding:2px 7px">${d}</span>`).join('')}</div></td>
+    <td style="font-family:var(--mono);font-size:12.5px;color:var(--text2)">${fmt12(sc.start)} – ${fmt12(sc.end)}</td>
+    <td style="color:var(--text2)">${sc.room||'—'}</td>
+    <td><div class="actions"><button class="act-btn act-edit" onclick="openEditSched(${sc.id})">✏️ Edit</button><button class="act-btn act-del" onclick="openDeleteSched(${sc.id})">🗑</button></div></td>
+  </tr>`;}).join('');
+  document.getElementById("sched-list-footer").textContent=`${schedules.length} class${schedules.length!==1?'es':''} scheduled`;
+}
+function openAddSched(){
+  editSchedId=null;
+  document.getElementById("sched-modal-title").textContent="Add Class Time";
+  document.getElementById("sched-modal-sub").textContent="Set when and where this class meets.";
+  document.getElementById("sched-modal-icon").textContent="🗓";
+  document.getElementById("sched-save-btn").textContent="Add Class";
+  fillSchedSubjSel("sch-subject",null);
+  document.querySelectorAll('.day-check').forEach(c=>c.checked=false);
+  document.getElementById("sch-start").value="07:00";
+  document.getElementById("sch-end").value="08:00";
+  document.getElementById("sch-room").value="";
+  document.getElementById("sched-form-overlay").classList.remove("hidden");
+}
+function openAddSchedForSubj(subjId){openAddSched();fillSchedSubjSel("sch-subject",subjId);}
+function openEditSched(id){
+  const sc=schedules.find(x=>x.id===id);if(!sc)return;
+  editSchedId=id;
+  document.getElementById("sched-modal-title").textContent="Edit Class Time";
+  document.getElementById("sched-modal-sub").textContent="Update the schedule details.";
+  document.getElementById("sched-modal-icon").textContent="✏️";
+  document.getElementById("sched-save-btn").textContent="Save Changes";
+  fillSchedSubjSel("sch-subject",sc.subjId);
+  document.querySelectorAll('.day-check').forEach(c=>c.checked=sc.days.includes(c.value));
+  document.getElementById("sch-start").value=sc.start;
+  document.getElementById("sch-end").value=sc.end;
+  document.getElementById("sch-room").value=sc.room||"";
+  document.getElementById("sched-form-overlay").classList.remove("hidden");
+}
+function saveSched(){
+  const subjId=parseInt(document.getElementById("sch-subject").value);
+  const days=[...document.querySelectorAll('.day-check:checked')].map(c=>c.value);
+  const start=document.getElementById("sch-start").value;
+  const end=document.getElementById("sch-end").value;
+  const room=document.getElementById("sch-room").value.trim();
+  if(!days.length){showToast("⚠️  Select at least one day","error");return;}
+  if(!start||!end){showToast("⚠️  Set start and end times","error");return;}
+  const sb=subjects.find(s=>s.id===subjId);
+  if(editSchedId){schedules=schedules.map(s=>s.id===editSchedId?{...s,subjId,days,start,end,room}:s);showToast("✅  Schedule updated","success");}
+  else{schedules.push({id:nextSchedId++,subjId,days,start,end,room});showToast("✅  "+(sb?sb.name:"Class")+" scheduled","success");}
+  closeModal("sched-form-overlay");renderSchedule();renderSubjects();
+}
+function openDeleteSched(id){deleteSchedId=id;const sc=schedules.find(x=>x.id===id);const sb=sc?getSubj(sc.subjId):null;document.getElementById("sched-del-name").textContent=sb?sb.name:"this class";document.getElementById("sched-del-overlay").classList.remove("hidden");}
+function confirmSchedDelete(){schedules=schedules.filter(x=>x.id!==deleteSchedId);showToast("🗑  Class removed","error");closeModal("sched-del-overlay");renderSchedule();renderSubjects();}
+
+// UTILS 
+function closeModal(id){document.getElementById(id).classList.add("hidden");}
+function handleOverlayClick(e,id){if(e.target.id===id)closeModal(id);}
+let toastTimer;
+function showToast(msg,type){const t=document.getElementById("toast");t.textContent=msg;t.className=`toast ${type}`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className="toast hidden",3000);}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["form-overlay","del-overlay","subj-form-overlay","subj-del-overlay","sched-form-overlay","sched-del-overlay"].forEach(closeModal);});
+
+// INIT
+fillSubjectSel("f-subject");
+renderTable();
+</script>
+</body>
+</html>
